@@ -17,7 +17,7 @@ function seed(){
   return [ball,...[11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}))];
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 11;
+const dataRevision = 12;
 const isFlight = event => event.format === 'Перелёт';
 function addDecemberDates(records){
   const note = (event, text) => {
@@ -318,6 +318,47 @@ function applyDelmarProgram(records){
     }
   }
 }
+function applyObvodnyBooking(records){
+  const date = '2026-12-29';
+  const recordId = 'dec-2026-obvodny-29';
+  let event = records.find(record=>record.date===date&&!isFlight(record)&&(
+    record.id===recordId||/kanntora|виктория\s+кан(?:\s|$)/iu.test(record.contact)||
+    (/обводн/i.test(record.venue)&&/118\s*ау/i.test(record.venue))
+  ));
+  if(!event){
+    event = {...blank(),id:recordId,date,title:'Выступление · Обводный канал',stage:'confirmed'};
+    records.push(event);
+  }
+  const fields = {
+    time:'18:00',venue:'Санкт-Петербург, наб. Обводного канала, 118АУ',
+    duration:'Уточнить',fee:'10 000 ₽',deposit:'Нет, оплата сразу после выступления',
+    contact:'Виктория Кан (@Kanntora)'
+  };
+  for(const [field,value] of Object.entries(fields)){
+    if(!event[field])event[field]=value;
+  }
+  if(event.stage==='prep'||event.stage==='negotiation')event.stage='confirmed';
+
+  const notes = [
+    'Сбор в 17:00, начало выступления в 18:00 МСК.',
+    'Иван привозит всё оборудование. Такси в обе стороны оплачивает Иван из гонорара.'
+  ];
+  event.note = [event.note,...notes.filter(note=>!event.note.includes(note))].filter(Boolean).join('\n');
+  const gear = 'Взять всё оборудование';
+  if(!event.tasks.some(task=>task.title===gear))event.tasks.push(item(gear,'Техника'));
+  const duration = 'Уточнить длительность и время окончания выступления';
+  if(!event.questions.some(question=>question.title===duration))event.questions.push(item(duration,'Организация'));
+  const timing = [
+    ['16:30','Вызвать такси'],
+    ['17:00','Сбор на площадке'],
+    ['18:00','Начало выступления']
+  ];
+  for(const [time,title] of timing){
+    if(!event.timing.some(step=>step.title===title)){
+      event.timing.push({...item(title,'Организация'),time});
+    }
+  }
+}
 let events;
 let savedRevision = 0;
 try{
@@ -335,6 +376,7 @@ if(savedRevision<8)applyPlanetariumDetails(events);
 if(savedRevision<9)applyPlanetariumTiming(events);
 if(savedRevision<10)applyKnotsTiming(events);
 if(savedRevision<11)applyDelmarProgram(events);
+if(savedRevision<12)applyObvodnyBooking(events);
 let section='all', current=null, tab='details', live=false, dateFilter='all', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
