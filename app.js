@@ -11,13 +11,21 @@ const id = () => crypto.randomUUID();
 const item = (title,type,note='') => ({id:id(),title,type,note,done:false});
 const blank = () => ({id:id(), title:'', date:'', time:'', venue:'', format:'Другое', role:roles[0], duration:'', fee:'', deposit:'', contact:'', contract:contracts[0], stage:'prep', note:'', tasks:[],questions:[],songs:[],timing:[],step:0});
 function seed(){
-  const ball = {...blank(), title:'Бал в Стрельне', date:'2026-12-06',time:'19:30',venue:'Летний Дворец, Санкт-Петербургское шоссе, 130, к. 7',format:'Бал',duration:'35 минут',fee:'40 000 ₽',deposit:'20 000 ₽ (50% по договору)',contract:'Подготовлен',stage:'confirmed',note:'50 гостей. Танцы и программа. Остаток наличными после бала. Предусмотрены электронные подписи.'};
-  ball.questions=[item('Уточнить статус подписания и предоплаты','Документы'),item('Согласовать музыкальные номера и очередность танцев','Организация')];
-  ball.tasks=[item('Проверить инструмент, микрофон и время саундчека','Техника'),item('Подготовить и прогнать программу на 35 минут','Репетиция')];
-  return [ball,...[11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}))];
+  return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 12;
+const dataRevision = 13;
+function withoutWithdrawnDecemberSix(records){
+  return records.filter(event=>{
+    if(event.date!=='2026-12-06')return true;
+    const title=event.title||'';
+    const venue=event.venue||'';
+    const tomsk=event.id==='dec-2026-tomsk-flight'||((event.format==='Перелёт'||/перел[её]т|рейс/i.test(title))&&/томск/i.test(title+' '+venue));
+    const strelna=/бал\s+в\s+стрельне|бал\s*[·—-]\s*show company/i.test(title)||
+      ((event.format==='Бал'||/\bshow company\b/i.test(title))&&/летний дворец|стрельн/i.test(title+' '+venue));
+    return !tomsk&&!strelna;
+  });
+}
 const isFlight = event => event.format === 'Перелёт';
 function addDecemberDates(records){
   const note = (event, text) => {
@@ -36,12 +44,6 @@ function addDecemberDates(records){
     records.push({...blank(),id:'dec-2026-show-'+day,title:'Выступление '+day+' декабря',date,role:'',
       note:'Дата указана Иваном. Формат, время, площадку и условия нужно уточнить.'});
   }
-  if(!records.some(event=>event.date==='2026-12-06'&&(isFlight(event)||/перел[её]т|рейс/i.test(event.title))&&/томск/i.test(event.title+' '+event.venue))){
-    records.push({...blank(),id:'dec-2026-tomsk-flight',title:'Перелёт в Томск',date:'2026-12-06',venue:'Томск',format:'Перелёт',role:'',
-      note:'Дата и город назначения указаны Иваном. Уточнить аэропорт вылета, рейс и местное время. На эту же дату в календаре стоит бал в Стрельне в 19:30.'});
-  }
-  const ball = records.find(event=>event.date==='2026-12-06'&&event.title==='Бал в Стрельне');
-  if(ball)note(ball,'На 6 декабря также указан перелёт в Томск. Проверить, совместимы ли два события по времени.');
   return records;
 }
 function applyTelegramUpdate(records){
@@ -59,21 +61,6 @@ function applyTelegramUpdate(records){
     return event;
   };
 
-  const ball = records.find(event=>event.date==='2026-12-06'&&event.title==='Бал в Стрельне');
-  if(ball){
-    if(!ball.time||ball.time==='19:30')ball.time='18:00';
-    if(ball.role===roles[0])ball.role='Организатор';
-    if(ball.contract==='Подготовлен')ball.contract='Отправлен';
-    fill(ball,{contact:'Екатерина, менеджер мероприятия · +7 951 800-54-41'});
-    append(ball,'Show Company, 5 ноября: организатор указал 18:00–18:35. В контактной сводке по-прежнему фигурирует 19:30. Подтвердить окончательное время и сверить с перелётом в Томск.');
-    append(ball,'50 гостей, программа с танцами, согласована пара исполнителей. Музыку включает диджей, треки нужно отправить заранее. Микрофоны нужны. На входе встретят и покажут гримёрку. Организатор предупреждает гостей о сменной обуви.');
-    append(ball,'Договор отправлен. В чате есть ответный PDF после обещания перевода. Содержимое файла и факт зачисления предоплаты требуют проверки.');
-  }
-  const flight = records.find(event=>event.date==='2026-12-06'&&isFlight(event)&&/томск/i.test(event.title+' '+event.venue));
-  if(flight){
-    flight.note=flight.note.replace('На эту же дату в календаре стоит бал в Стрельне в 19:30.','На ту же дату приходится бал в Стрельне. Сверить окончательное время и состав команды.');
-    append(flight,'Номер рейса и время вылета в найденной переписке не подтверждены.');
-  }
 
   const fourth = records.find(event=>event.id==='dec-2026-show-04');
   if(fourth){
@@ -201,24 +188,6 @@ function applySovremennikDetails(records){
       {...item('Первый блок','','Приветствие, песни и общение с залом · 45 минут.'),time:'21:00'},
       {...item('Второй блок','','Песни и общение с залом · 45 минут. Точное начало уточнить.'),time:''}
     );
-  }
-}
-function applyDecemberSixFollowUp(records){
-  const flight = records.find(event=>event.date==='2026-12-06'&&isFlight(event)&&/томск/i.test(event.title+' '+event.venue));
-  if(flight){
-    flight.stage='negotiation';
-    if(!flight.contact.includes('Rumil'))flight.contact=[flight.contact,'Rumil (Telegram)'].filter(Boolean).join('\n');
-    const status='Перелёт под вопросом. Иван ждёт подтверждения от Rumil в Telegram.';
-    if(!flight.note.includes(status))flight.note=[status,flight.note].filter(Boolean).join('\n');
-  }
-  const ball = records.find(event=>event.date==='2026-12-06'&&event.title==='Бал в Стрельне');
-  if(ball){
-    const contact='Контакт на месте — «Бал» (Telegram)';
-    if(!ball.contact.includes(contact))ball.contact=[ball.contact,contact].filter(Boolean).join('\n');
-    const title='5 декабря — связаться с контактом «Бал» в Telegram';
-    if(!ball.tasks.some(task=>task.title===title)){
-      ball.tasks.push(item(title,'Организация','За сутки до бала. Сверить окончательное время начала и прибытие команды.'));
-    }
   }
 }
 function applyPlanetariumDetails(records){
@@ -371,12 +340,12 @@ if(savedRevision<3)events=applyTelegramUpdate(events);
 if(savedRevision<4)applyKnotsBooking(events);
 if(savedRevision<5)applyConfirmedVenues(events);
 if(savedRevision<6)applySovremennikDetails(events);
-if(savedRevision<7)applyDecemberSixFollowUp(events);
 if(savedRevision<8)applyPlanetariumDetails(events);
 if(savedRevision<9)applyPlanetariumTiming(events);
 if(savedRevision<10)applyKnotsTiming(events);
 if(savedRevision<11)applyDelmarProgram(events);
 if(savedRevision<12)applyObvodnyBooking(events);
+events=withoutWithdrawnDecemberSix(events);
 let section='all', current=null, tab='details', live=false, dateFilter='all', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
@@ -510,7 +479,8 @@ $('file').onchange=async ev=>{
   try{
     const data=JSON.parse(await file.text());if(!validBackup(data))throw new Error('invalid backup');
     if(!confirm('Заменить текущие выступления данными из копии?'))return;
-    localStorage.setItem(key,JSON.stringify({revision:dataRevision,events:data.events}));events=data.events;current=null;live=false;section='all';dateFilter=statusFilter=taskFilter='all';render();notify('Копия загружена.');
+    const imported=withoutWithdrawnDecemberSix(data.events);
+    localStorage.setItem(key,JSON.stringify({revision:dataRevision,events:imported}));events=imported;current=null;live=false;section='all';dateFilter=statusFilter=taskFilter='all';render();notify('Копия загружена.');
   }catch{notify('Не удалось загрузить копию. Проверьте файл и доступ к памяти браузера.');}
 };
 if(savedRevision<dataRevision)save();
