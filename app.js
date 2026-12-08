@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 13;
+const dataRevision = 14;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -328,6 +328,17 @@ function applyObvodnyBooking(records){
     }
   }
 }
+function addJanuarySovremennik(records){
+  for(const day of ['01','29']){
+    const date='2027-01-'+day;
+    const recordId='jan-2027-sovremennik-'+day;
+    if(records.some(event=>event.id===recordId||
+      (event.date===date&&/современник/i.test(event.title+' '+event.venue))))continue;
+    records.push({...blank(),id:recordId,title:'Выступление · Современник',date,time:'21:00',
+      venue:'Современник, ул. Некрасова, 1/38, Санкт-Петербург',format:'Бар',role:'Пианист-вокалист',
+      duration:'2 часа, до 23:00',stage:'confirmed'});
+  }
+}
 let events;
 let savedRevision = 0;
 try{
@@ -346,6 +357,7 @@ if(savedRevision<10)applyKnotsTiming(events);
 if(savedRevision<11)applyDelmarProgram(events);
 if(savedRevision<12)applyObvodnyBooking(events);
 events=withoutWithdrawnDecemberSix(events);
+if(savedRevision<14)addJanuarySovremennik(events);
 let section='all', current=null, tab='details', live=false, dateFilter='all', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
