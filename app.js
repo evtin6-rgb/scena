@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 14;
+const dataRevision = 15;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -339,6 +339,23 @@ function addJanuarySovremennik(records){
       duration:'2 часа, до 23:00',stage:'confirmed'});
   }
 }
+function applyJanuarySovremennikTerms(records){
+  for(const day of ['01','29']){
+    const date='2027-01-'+day;
+    const event=records.find(e=>e.id==='jan-2027-sovremennik-'+day&&e.date===date) ??
+      records.find(e=>e.date===date&&/современник/i.test(e.title+' '+e.venue));
+    if(!event||['cancelled','done'].includes(event.stage))continue;
+    if(!event.duration||event.duration==='2 часа, до 23:00')event.duration='21:00–23:00 · два блока по 45 минут';
+    if(!event.role||event.role===roles[0])event.role=roles[2];
+    if(!event.fee)event.fee='8 000 ₽';
+    if(!event.deposit)event.deposit='Нет';
+    if(!event.contract||event.contract===contracts[0])event.contract='Нет договора';
+    const details='Два музыкальных блока по 45 минут с общением с залом. С собой микрофон, провод и стойка.';
+    if(!event.note.includes(details))event.note=[event.note,details].filter(Boolean).join('\n');
+    const task='Взять микрофон, провод и стойку';
+    if(!event.tasks.some(entry=>entry.title===task))event.tasks.push(item(task,'Техника'));
+  }
+}
 let events;
 let savedRevision = 0;
 try{
@@ -358,6 +375,7 @@ if(savedRevision<11)applyDelmarProgram(events);
 if(savedRevision<12)applyObvodnyBooking(events);
 events=withoutWithdrawnDecemberSix(events);
 if(savedRevision<14)addJanuarySovremennik(events);
+if(savedRevision<15)applyJanuarySovremennikTerms(events);
 let section='all', current=null, tab='details', live=false, dateFilter='all', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
