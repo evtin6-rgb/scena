@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 16;
+const dataRevision = 17;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -365,6 +365,15 @@ function addPartizanDecemberBooking(records){
     note:'Время по последнему закрепу. Адрес и рабочие детали в личном Google Календаре.',
     tasks:[item('Взять куб и микрофон','Техника'),item('Подготовить образ total black и чёрные туфли','Организация')]});
 }
+function addCherichDecemberBooking(records){
+  const date='2026-12-16';
+  const recordId='dec-2026-cherich-16';
+  if(records.some(e=>e.id===recordId||(e.date===date&&/cherich|черич|мал(ая|ой) посадск/i.test([e.title,e.venue].join(' ')))))return;
+  records.push({...blank(),id:recordId,title:'Выступление · Cherich',date,time:'18:00',
+    duration:'Начало в 18:00 МСК; время окончания не согласовано',venue:'Ресторан Cherich, Санкт-Петербург',format:'Ресторан',role:'Пианист-вокалист',stage:'confirmed',
+    note:'Программа и время выхода уточняются. Условия и контакт в личном Google Календаре.',
+    tasks:[item('Взять электронное пианино','Техника')]});
+}
 let events;
 let savedRevision = 0;
 try{
@@ -386,6 +395,7 @@ events=withoutWithdrawnDecemberSix(events);
 if(savedRevision<14)addJanuarySovremennik(events);
 if(savedRevision<15)applyJanuarySovremennikTerms(events);
 if(savedRevision<16)addPartizanDecemberBooking(events);
+if(savedRevision<17)addCherichDecemberBooking(events);
 let section='all', current=null, tab='details', live=false, dateFilter='all', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
