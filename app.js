@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 17;
+const dataRevision = 18;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -394,9 +394,11 @@ if(savedRevision<12)applyObvodnyBooking(events);
 events=withoutWithdrawnDecemberSix(events);
 if(savedRevision<14)addJanuarySovremennik(events);
 if(savedRevision<15)applyJanuarySovremennikTerms(events);
-if(savedRevision<16)addPartizanDecemberBooking(events);
-if(savedRevision<17)addCherichDecemberBooking(events);
-let section='all', current=null, tab='details', live=false, dateFilter='all', statusFilter='all', taskFilter='all';
+if(savedRevision<18){
+  addPartizanDecemberBooking(events);
+  addCherichDecemberBooking(events);
+}
+let section='all', current=null, tab='details', live=false, dateFilter='upcoming', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
 function save(){try{localStorage.setItem(key,JSON.stringify({revision:dataRevision,events}));}catch{notify('Браузер не сохранил изменения. Скачайте копию.');}}
@@ -414,13 +416,14 @@ function render(){
 }
 function overview(){
   const now=localDate();
-  const sorted=events.filter(e=>(section==='all'||e.stage===section)&&(statusFilter==='all'||e.stage===statusFilter)&&
+  const hideClosed=section==='all'&&dateFilter==='upcoming'&&statusFilter==='all';
+  const sorted=events.filter(e=>(!hideClosed||!['cancelled','done'].includes(e.stage))&&(section==='all'||e.stage===section)&&(statusFilter==='all'||e.stage===statusFilter)&&
    (dateFilter==='all'||(dateFilter==='undated'?!e.date:e.date&&(dateFilter==='upcoming'?e.date>=now:dateFilter==='past'?e.date<now:e.date.slice(0,7)===now.slice(0,7))))&&
    (taskFilter==='all'||[...e.tasks,...e.questions].some(t=>t.type===taskFilter&&!t.done)))
    .sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.time.localeCompare(b.time));
   const next=events.filter(e=>!isFlight(e)&&e.stage==='confirmed'&&e.date>=now).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];
   return `<header class="hero"><div><span class="eyebrow">Рабочий кабинет</span><h1>${section==='all'?'Выступления':stages[section]}</h1>${next&&section==='all'?`<p>Ближайшее подтверждённое · ${esc(next.title)}, ${dateText(next.date,{day:'numeric',month:'long'})}</p>`:''}</div>${button('＋ Выступление','new','','primary')}</header>
-  <div class="filters"><select id="dateFilter" aria-label="Фильтр по дате">${options({all:'Любая дата',upcoming:'Предстоящие',month:'Текущий месяц',past:'Прошедшие',undated:'Без даты'},dateFilter)}</select>
+  <div class="filters"><select id="dateFilter" aria-label="Фильтр по дате">${options({upcoming:'Предстоящие',past:'Прошедшие',all:'Любая дата',month:'Текущий месяц',undated:'Без даты'},dateFilter)}</select>
   ${section==='all'?`<select id="statusFilter" aria-label="Фильтр по статусу">${options({all:'Любой статус',...stages},statusFilter)}</select>`:''}
   <select id="taskFilter" aria-label="Фильтр по типу открытой задачи">${options({all:'Любая открытая задача',...fromList(taskTypes)},taskFilter)}</select></div>
   <div class="toolbar"><h2>${section==='all'?'Все выступления':'Список выступлений'}</h2><span class="muted">Всего: ${sorted.length}</span></div>
@@ -481,7 +484,7 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-action]');if(!b)return;
   const a=b.dataset.action,v=b.dataset.value,e=get();
   switch(a){
-    case 'section':section=v;current=null;live=false;statusFilter='all';break;
+    case 'section':section=v;current=null;live=false;dateFilter=v==='done'?'past':v==='cancelled'?'all':'upcoming';statusFilter='all';break;
     case 'back':current=null;live=false;break;
     case 'open':current=v;tab='details';live=false;break;
     case 'live':current=v;live=true;break;
@@ -508,7 +511,7 @@ document.addEventListener('change',ev=>{
   else return;
   const fieldId=target.id;render();$(fieldId)?.focus();
 });
-document.querySelector('.brand').onclick=ev=>{ev.preventDefault();current=null;live=false;section='all';dateFilter=statusFilter=taskFilter='all';render();window.scrollTo(0,0);};
+document.querySelector('.brand').onclick=ev=>{ev.preventDefault();current=null;live=false;section='all';dateFilter='upcoming';statusFilter=taskFilter='all';render();window.scrollTo(0,0);};
 $('export').onclick=()=>{
   const link=document.createElement('a'), url=URL.createObjectURL(new Blob([JSON.stringify({version:1,events},null,2)],{type:'application/json'}));
   link.href=url;link.download='evtin-stage-'+localDate()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -530,7 +533,7 @@ $('file').onchange=async ev=>{
     const data=JSON.parse(await file.text());if(!validBackup(data))throw new Error('invalid backup');
     if(!confirm('Заменить текущие выступления данными из копии?'))return;
     const imported=withoutWithdrawnDecemberSix(data.events);
-    localStorage.setItem(key,JSON.stringify({revision:dataRevision,events:imported}));events=imported;current=null;live=false;section='all';dateFilter=statusFilter=taskFilter='all';render();notify('Копия загружена.');
+    localStorage.setItem(key,JSON.stringify({revision:dataRevision,events:imported}));events=imported;current=null;live=false;section='all';dateFilter='upcoming';statusFilter=taskFilter='all';render();notify('Копия загружена.');
   }catch{notify('Не удалось загрузить копию. Проверьте файл и доступ к памяти браузера.');}
 };
 if(savedRevision<dataRevision)save();
