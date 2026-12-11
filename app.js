@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 18;
+const dataRevision = 19;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -328,6 +328,32 @@ function applyObvodnyBooking(records){
     }
   }
 }
+function moveObvodnyToDecember27(records){
+  const oldDate = '2026-12-29';
+  const date = '2026-12-27';
+  const matches = event => !isFlight(event)&&(
+    event.id==='dec-2026-obvodny-29'||
+    /kanntora|виктория\s+кан(?:\s|$)/iu.test(event.contact)||
+    /обводн/i.test(event.title+' '+event.venue)&&/(?:\b118\s*(?:ау)?(?:$|[\s,]))/iu.test(event.venue)
+  );
+  const event = records.find(e=>e.date===oldDate&&matches(e)) ??
+    records.find(e=>e.id==='dec-2026-obvodny-29'&&e.date===date);
+  if(!event)return;
+  event.date=date;
+  event.time='16:00';
+  const oldNote='Сбор в 17:00, начало выступления в 18:00 МСК.';
+  const newNote='27 декабря: в 15:00 МСК приехать для установки оборудования, в 16:00 МСК начало мероприятия.';
+  const notes=event.note.replace(oldNote,'').split('\n').filter(line=>line.trim()&&line!==newNote);
+  event.note=[newNote,...notes].join('\n');
+  event.timing=event.timing.filter(step=>!(step.title==='Вызвать такси'&&step.time==='16:30'));
+  const updateStep=(titles,title,time)=>{
+    const step=event.timing.find(entry=>titles.includes(entry.title));
+    if(step){step.title=title;step.time=time;}
+    else event.timing.push({...item(title,'Организация'),time});
+  };
+  updateStep(['Сбор на площадке','Установка оборудования'],'Установка оборудования','15:00');
+  updateStep(['Начало выступления','Начало мероприятия'],'Начало мероприятия','16:00');
+}
 function addJanuarySovremennik(records){
   for(const day of ['01','29']){
     const date='2027-01-'+day;
@@ -398,6 +424,7 @@ if(savedRevision<18){
   addPartizanDecemberBooking(events);
   addCherichDecemberBooking(events);
 }
+if(savedRevision<19)moveObvodnyToDecember27(events);
 let section='all', current=null, tab='details', live=false, dateFilter='upcoming', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
@@ -533,6 +560,7 @@ $('file').onchange=async ev=>{
     const data=JSON.parse(await file.text());if(!validBackup(data))throw new Error('invalid backup');
     if(!confirm('Заменить текущие выступления данными из копии?'))return;
     const imported=withoutWithdrawnDecemberSix(data.events);
+    if(imported.some(event=>event.date==='2026-12-29'))moveObvodnyToDecember27(imported);
     localStorage.setItem(key,JSON.stringify({revision:dataRevision,events:imported}));events=imported;current=null;live=false;section='all';dateFilter='upcoming';statusFilter=taskFilter='all';render();notify('Копия загружена.');
   }catch{notify('Не удалось загрузить копию. Проверьте файл и доступ к памяти браузера.');}
 };
