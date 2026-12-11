@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 19;
+const dataRevision = 20;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -400,6 +400,18 @@ function addCherichDecemberBooking(records){
     note:'Программа и время выхода уточняются. Условия и контакт в личном Google Календаре.',
     tasks:[item('Взять электронное пианино','Техника')]});
 }
+
+function addDecemberMiniEvent(records){
+  const date='2026-12-20';
+  const recordId='dec-2026-mini-event-20';
+  if(records.some(e=>e.id===recordId||(e.date===date&&/мини[\s-]*мероприятие/i.test(e.title))))return;
+  records.push({...blank(),id:recordId,title:'Мини-мероприятие',date,time:'18:00',
+    duration:'Предварительно 18:00–21:00 МСК; точная длительность уточняется',
+    venue:'Санкт-Петербург, ближе к центру. Площадка уточняется.',
+    stage:'negotiation',
+    note:'20 гостей. На площадке есть колонка с Bluetooth. 18:00–21:00 — последний ориентир; ранее обсуждали около 4 часов.',
+    questions:[item('Уточнить площадку и адрес','Организация'),item('Подтвердить время и длительность','Организация')]});
+}
 let events;
 let savedRevision = 0;
 try{
@@ -425,6 +437,7 @@ if(savedRevision<18){
   addCherichDecemberBooking(events);
 }
 if(savedRevision<19)moveObvodnyToDecember27(events);
+if(savedRevision<20)addDecemberMiniEvent(events);
 let section='all', current=null, tab='details', live=false, dateFilter='upcoming', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
