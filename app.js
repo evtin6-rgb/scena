@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 22;
+const dataRevision = 23;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -430,6 +430,15 @@ function applyDecemberSytinDetails(records){
     if(['Подтвердить время и длительность','Уточнить время окончания'].includes(q.title))q.title='Согласовать время передачи программы';
   }
 }
+function addJanuaryKnotsBooking(records){
+  const date='2027-01-09';
+  const recordId='jan-2027-knots-09';
+  if(records.some(e=>e.id===recordId||(e.date===date&&/38\s*узл|горохов.*35/i.test([e.title,e.venue].join(' ')))))return;
+  records.push({...blank(),id:recordId,title:'Выступление · 38 узлов',date,
+    duration:'Время уточняется',venue:'Бар «38 узлов», Санкт-Петербург',
+    format:'Бар',role:'Пианист-вокалист и ведущий',stage:'confirmed',
+    note:'Дата подтверждена. Время выступления и условия на эту дату пока не согласованы.'});
+}
 let events;
 let savedRevision = 0;
 try{
@@ -457,6 +466,7 @@ if(savedRevision<18){
 if(savedRevision<19)moveObvodnyToDecember27(events);
 if(savedRevision<20)addDecemberMiniEvent(events);
 if(savedRevision<22)applyDecemberSytinDetails(events);
+if(savedRevision<23)addJanuaryKnotsBooking(events);
 let section='all', current=null, tab='details', live=false, dateFilter='upcoming', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
