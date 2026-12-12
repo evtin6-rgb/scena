@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 23;
+const dataRevision = 24;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -439,6 +439,16 @@ function addJanuaryKnotsBooking(records){
     format:'Бар',role:'Пианист-вокалист и ведущий',stage:'confirmed',
     note:'Дата подтверждена. Время выступления и условия на эту дату пока не согласованы.'});
 }
+function applyJanuaryKnotsTerms(records){
+  const event=records.find(e=>e.id==='jan-2027-knots-09'&&e.date==='2027-01-09') ??
+    records.find(e=>e.date==='2027-01-09'&&/38\s*узл|горохов.*35/i.test([e.title,e.venue].join(' ')));
+  if(!event)return;
+  event.time='20:00';
+  event.duration='20:00–22:00 МСК · два блока по 45 минут';
+  const base=(event.note??'').replace('Дата подтверждена. Время выступления и условия на эту дату пока не согласованы.','').trim();
+  const note='Время и формат подтверждены. Рабочие условия в личном Google Календаре.';
+  event.note=[base,...(base.includes(note)?[]:[note])].filter(Boolean).join('\n');
+}
 let events;
 let savedRevision = 0;
 try{
@@ -467,6 +477,7 @@ if(savedRevision<19)moveObvodnyToDecember27(events);
 if(savedRevision<20)addDecemberMiniEvent(events);
 if(savedRevision<22)applyDecemberSytinDetails(events);
 if(savedRevision<23)addJanuaryKnotsBooking(events);
+if(savedRevision<24)applyJanuaryKnotsTerms(events);
 let section='all', current=null, tab='details', live=false, dateFilter='upcoming', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
