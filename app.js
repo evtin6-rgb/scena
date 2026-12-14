@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 24;
+const dataRevision = 25;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -449,6 +449,21 @@ function applyJanuaryKnotsTerms(records){
   const note='Время и формат подтверждены. Рабочие условия в личном Google Календаре.';
   event.note=[base,...(base.includes(note)?[]:[note])].filter(Boolean).join('\n');
 }
+function addDecemberBowlingCorporate(records){
+  const date='2026-12-24', recordId='dec-2026-bowling-corporate';
+  const existing=records.find(event=>event.id===recordId||
+    (event.date===date&&/боулинг|ulianafo|юлиан/iu.test([event.title,event.venue,event.contact].join(' '))));
+  if(existing){
+    if(['done','cancelled'].includes(existing.stage))return;
+    if(!existing.duration)existing.duration='2 часа';
+    existing.stage='confirmed';
+    return;
+  }
+  records.push({...blank(),id:recordId,title:'Корпоратив · Боулинг',date,format:'Корпоратив',role:'Ведущий',
+    duration:'2 часа',stage:'confirmed',
+    note:'Дата подтверждена. Формат: небольшие конкурсы и турнир по боулингу. Время и площадка уточняются.',
+    questions:[item('Уточнить время и площадку','Организация')]});
+}
 let events;
 let savedRevision = 0;
 try{
@@ -478,6 +493,7 @@ if(savedRevision<20)addDecemberMiniEvent(events);
 if(savedRevision<22)applyDecemberSytinDetails(events);
 if(savedRevision<23)addJanuaryKnotsBooking(events);
 if(savedRevision<24)applyJanuaryKnotsTerms(events);
+if(savedRevision<25)addDecemberBowlingCorporate(events);
 let section='all', current=null, tab='details', live=false, dateFilter='upcoming', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
