@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 25;
+const dataRevision = 26;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -464,6 +464,16 @@ function addDecemberBowlingCorporate(records){
     note:'Дата подтверждена. Формат: небольшие конкурсы и турнир по боулингу. Время и площадка уточняются.',
     questions:[item('Уточнить время и площадку','Организация')]});
 }
+function addDecemberArsevino(records){
+  const date='2026-12-19', recordId='dec-2026-arsevino';
+  const existing=records.find(event=>event.id===recordId||
+    (event.date===date&&/арсевино|arsevino|разъезжая.{0,8}11/iu.test([event.title,event.venue].join(' '))));
+  if(existing&&['done','cancelled'].includes(existing.stage))return;
+  const booking={date,time:'17:00',duration:'17:00–18:30 МСК · 1 час 30 минут',stage:'confirmed'};
+  if(existing){Object.assign(existing,booking);return;}
+  records.push({...blank(),id:recordId,title:'Концерт · Арсевино',venue:'Санкт-Петербург',format:'Другое',
+    role:'Пианист-вокалист',...booking,note:'Рабочие детали в личном Google Календаре.'});
+}
 let events;
 let savedRevision = 0;
 try{
@@ -494,6 +504,7 @@ if(savedRevision<22)applyDecemberSytinDetails(events);
 if(savedRevision<23)addJanuaryKnotsBooking(events);
 if(savedRevision<24)applyJanuaryKnotsTerms(events);
 if(savedRevision<25)addDecemberBowlingCorporate(events);
+if(savedRevision<26)addDecemberArsevino(events);
 let section='all', current=null, tab='details', live=false, dateFilter='upcoming', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
