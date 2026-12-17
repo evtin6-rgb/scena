@@ -14,7 +14,7 @@ function seed(){
   return [11,18,19,25,26,31].map(day=>({...blank(),title:day===31?'Великий Голливуд · Новогодняя ночь':'Великий Голливуд · Сборный корпоратив',date:'2026-12-'+day,format:'Корпоратив',role:'Ведущий',stage:'negotiation',note:day===11?'Дата под вопросом.':'Уточнить подтверждение даты и программу с организатором.',tasks:[item('Проверить управление презентацией с телефона','Техника'),item(day===31?'Подготовить сценарий с отсчётом до полуночи':'Подготовить сценарий и интерактивы для команд компаний','Репетиция')],questions:[item('Уточнить площадку, время начала и состав компаний','Организация')]}));
 }
 const key='evtin-stage-desk-v1';
-const dataRevision = 26;
+const dataRevision = 27;
 function withoutWithdrawnDecemberSix(records){
   return records.filter(event=>{
     if(event.date!=='2026-12-06')return true;
@@ -474,6 +474,15 @@ function addDecemberArsevino(records){
   records.push({...blank(),id:recordId,title:'Концерт · Арсевино',venue:'Санкт-Петербург',format:'Другое',
     role:'Пианист-вокалист',...booking,note:'Рабочие детали в личном Google Календаре.'});
 }
+function addJanuaryPenthouseDates(records){
+  for(const day of ['10','17','24','31']){
+    const date='2027-01-'+day, recordId='jan-2027-penthouse-'+day;
+    if(records.some(event=>event.id===recordId||
+      (event.date===date&&/penthouse|пентхаус/iu.test([event.title,event.venue,event.contact].join(' ')))))continue;
+    records.push({...blank(),id:recordId,title:'Выступление · Penthouse',date,
+      format:'Другое',role:'',stage:'negotiation',note:'Предварительно. Время и условия уточняются.'});
+  }
+}
 let events;
 let savedRevision = 0;
 try{
@@ -505,6 +514,7 @@ if(savedRevision<23)addJanuaryKnotsBooking(events);
 if(savedRevision<24)applyJanuaryKnotsTerms(events);
 if(savedRevision<25)addDecemberBowlingCorporate(events);
 if(savedRevision<26)addDecemberArsevino(events);
+if(savedRevision<27)addJanuaryPenthouseDates(events);
 let section='all', current=null, tab='details', live=false, dateFilter='upcoming', statusFilter='all', taskFilter='all';
 let toastTimer;
 function notify(message){$('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
